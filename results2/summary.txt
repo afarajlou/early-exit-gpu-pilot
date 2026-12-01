@@ -1,0 +1,10 @@
+GPU: Tesla T4  dtype: fp16  batch: 64  max depth: 8
+Fixed-depth baseline: 41.532 ms/batch, 44.740 mJ/candidate
+
+Proposal's example (half exit at 2, half at 8):
+  masked   avg depth 5.0, nominal saving 36.2%, latency saving -16.1%, energy saving -14.9%
+  compact  avg depth 5.0, nominal saving 36.2%, latency saving 19.9%, energy saving 22.2%
+
+Sentence for the proposal (insert after '...so latency barely falls.'; add your repo link):
+  A pilot of mine on an Tesla T4 (untrained eight-iteration early-exit CNN, batch 64, half exiting after two iterations) raised latency by 16% and energy per candidate by 15% with masking, and cut latency by 20% and energy per candidate by 22% with compaction ([GitHub link]).
+  Check: does the sentence read correctly? If energy moved the other way from latency, rewrite it.
