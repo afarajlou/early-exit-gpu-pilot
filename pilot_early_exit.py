@@ -115,9 +115,9 @@ class EarlyExitNet(nn.Module):
         out = torch.zeros(x.shape[0], 2, device=x.device, dtype=h.dtype)
         dmax = int(depths.max().item())
         for it in range(1, dmax + 1):
-            h_new = self.block(h)
-            active = (depths >= it).view(-1, 1, 1, 1)
-            h = torch.where(active, h_new, h)  # exited rows keep their old state
+            # Exited rows keep running (their slots sit idle in effect); their answer
+            # was already captured at their exit depth, so no copy of h is needed.
+            h = self.block(h)
             logits = self.head(h)
             done_now = (depths == it).view(-1, 1)
             out = torch.where(done_now, logits, out)
