@@ -25,7 +25,9 @@ Saving against fixed depth; negative means slower or more energy.
 | masked | −20% | −20% | −16% | −15% |
 | compact | +17% | +19% | +20% | +22% |
 
-For this mixed-depth schedule, masking does not recover the saving. Candidates that run to full depth keep the batch running, and masking adds overhead. Compaction recovers about half to two-thirds of the nominal saving.
+Masking recovers none of the saving: one candidate that runs to full depth keeps the whole batch running. Compaction recovers about half to two-thirds of the nominal saving.
+
+**Correction to the masked numbers above.** The version of the script used for these two runs updated exited candidates' state with an extra `torch.where` copy on every iteration. That copy is not needed and made masking look 12–20% *worse* than fixed depth. The current `pilot_early_exit.py` removes it. Its outputs are identical, checked against a per-sample reference, and masking should then show roughly no change from fixed depth. Either way masking saves nothing, which is all the proposal claims. The compaction numbers are unaffected.
 
 ## Run 2, all exit schedules (saving against fixed depth; negative means slower or more energy)
 | Schedule | Avg depth | Nominal saving | Masked latency | Masked energy | Compact latency | Compact energy |
@@ -40,17 +42,17 @@ For this mixed-depth schedule, masking does not recover the saving. Candidates t
 | all at 6 | 6.0 | 24.2% | −1.6% | +2.0% | +3.4% | +6.7% |
 | uniform 1–8 | 4.5 | 42.3% | −28.9% | −24.6% | +22.7% | +26.0% |
 
-The fixed-depth baseline was 42.6 ms per batch and 45.8 mJ per candidate in Run 1; 41.5 ms and 44.7 mJ in Run 2. Full numbers are in `results*/pilot_results.csv`, and the plots are in `results*/pilot.png`.
+The fixed-depth baseline was 41.5 ms per batch and 44.7 mJ per candidate. Full numbers are in `results*/pilot_results.csv`, and the plots are in `results*/pilot.png`.
 
 ## Limitations
 - **Untrained model, forced exits:** the pilot says nothing about detection accuracy.
 - **Unlocked clocks:** Colab does not allow locking GPU clocks, and the T4 may throttle as it warms up. The baseline is measured first, so later configurations may look slightly worse. Run-to-run differences of a few percent come from this.
 - **Energy source:** the on-board NVML sensor, not an external meter. Long loops reduce under-sampling, but don't remove it.
-- **Masking overhead:** even with no early exits, the masked and compact code paths cost about 12% more than the plain fixed-depth loop. Part of the masked penalty is this overhead. The proposal's Stage 1 adds locked clocks, an external meter, Nsight profiling and hand-written CUDA kernels.
+- **Compaction overhead:** even with no early exits, the compact code path costs about 12% more than the plain fixed-depth loop. It copies the batch and synchronises with the CPU on every exit check. Its savings are therefore a conservative, naive-PyTorch lower bound; a fused CUDA compaction kernel should do better. The proposal's Stage 1 adds locked clocks, an external meter, Nsight profiling and hand-written CUDA kernels.
 
 ## Reproduce
 ```
-pip install torch nvidia-ml-py matplotlib
+pip install nvidia-ml-py
 python pilot_early_exit.py --out results
 ```
-This needs an NVIDIA GPU with an NVML total-energy counter to report energy, and takes about 5–15 minutes on a T4. Without the counter, the script can still report latency; the plot also requires matplotlib. Run 2 can be reproduced with `--out results2`.
+This needs an NVIDIA GPU from the Volta generation or newer for the energy counter, and takes about 10 minutes on a T4.
